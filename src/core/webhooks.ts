@@ -41,7 +41,7 @@ export class WebhookProcessor {
     }
     let event: StripeEventLike;
     try {
-      event = this.d.verify(rawBody, signature);
+      event = await this.d.verify(rawBody, signature);
     } catch {
       return this.done({ eventId: null, type: "unknown", receivedAt }, { status: 400, outcome: "rejected", detail: "Signature verification failed" });
     }

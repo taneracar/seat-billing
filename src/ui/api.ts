@@ -80,8 +80,16 @@ export class ApiError extends Error {
   }
 }
 
+type Transport = (path: string, init: RequestInit) => Response | Promise<Response>;
+let transport: Transport = (path, init) => fetch(path, init);
+
+/** The public demo answers API calls inside the page instead of over the network (src/demo/start.ts). */
+export function setTransport(t: Transport) {
+  transport = t;
+}
+
 export async function api<T = unknown>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const res = await transport(`/api${path}`, {
     method,
     headers: { "content-type": "application/json", ...headers },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),

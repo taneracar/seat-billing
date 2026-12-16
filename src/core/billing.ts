@@ -1,4 +1,3 @@
-import { createHash, randomUUID } from "node:crypto";
 import type { Store } from "../store/store.ts";
 import { applySnapshot, entitlementFor } from "./entitlement.ts";
 import type { BillingProvider, Clock } from "./ports.ts";
@@ -13,6 +12,12 @@ export class CardDeclinedError extends Error {
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Web Crypto rather than node:crypto, so the demo build can run this file in the browser. */
+async function sha256(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 /** The billing actions a workspace owner can take. Every write goes through the entitlement check. */
 export class BillingService {
@@ -59,7 +64,7 @@ export class BillingService {
         successUrl: `${this.d.appUrl}/?checkout=success`,
         cancelUrl: `${this.d.appUrl}/?checkout=canceled`,
       },
-      `checkout:${workspaceId}:${randomUUID()}`,
+      `checkout:${workspaceId}:${crypto.randomUUID()}`,
     );
     return { url: session.url };
   }
@@ -95,7 +100,7 @@ export class BillingService {
    */
   async changeSeats(workspaceId: string, quantity: unknown, idempotencyKey: string | null): Promise<{ status: number; body: unknown }> {
     const { store } = this.d;
-    const hash = createHash("sha256").update(JSON.stringify({ quantity })).digest("hex");
+    const hash = await sha256(JSON.stringify({ quantity }));
     if (idempotencyKey) {
       const prior = store.getIdempotent(workspaceId, idempotencyKey);
       if (prior) {
@@ -108,7 +113,7 @@ export class BillingService {
     let status = 200;
     let body: unknown;
     try {
-      body = await this.applySeatChange(workspaceId, quantity, idempotencyKey ?? randomUUID());
+      body = await this.applySeatChange(workspaceId, quantity, idempotencyKey ?? crypto.randomUUID());
     } catch (err) {
       if (!(err instanceof AppError) || err.status >= 500) throw err;
       status = err.status;
@@ -141,7 +146,7 @@ export class BillingService {
 
   async setCancelAtPeriodEnd(workspaceId: string, cancel: boolean) {
     const sub = this.activeSub(workspaceId);
-    const snap = await this.d.provider.setCancelAtPeriodEnd(sub.id, cancel, `cancel:${workspaceId}:${randomUUID()}`);
+    const snap = await this.d.provider.setCancelAtPeriodEnd(sub.id, cancel, `cancel:${workspaceId}:${crypto.randomUUID()}`);
     this.save(workspaceId, snap);
     return snap;
   }

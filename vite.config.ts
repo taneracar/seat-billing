@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { getRequestListener } from "@hono/node-server";
 import react from "@vitejs/plugin-react";
 import { type Plugin } from "vite";
@@ -18,12 +19,20 @@ function billingApi(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), billingApi()],
+  // `--mode demo` builds the public demo: a static site with the API, SQLite (WebAssembly) and the
+  // Stripe simulator in the page. See src/demo.
+  ...(mode === "demo"
+    ? {
+        resolve: { alias: { "node:sqlite": fileURLToPath(new URL("./src/demo/sqlite.ts", import.meta.url)) } },
+        build: { outDir: "dist-demo" },
+      }
+    : {}),
   server: { port: 5213, strictPort: true },
   test: {
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["src/test/setup.ts"],
   },
-});
+}));

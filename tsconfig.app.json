@@ -13,9 +13,10 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "strict": true,
+    "paths": { "node:sqlite": ["./src/demo/sqlite.ts"] },
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/ui", "src/main.tsx"]
+  "include": ["src/ui", "src/demo", "src/main.tsx"]
 }

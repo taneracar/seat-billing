@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// DEMO=1 runs the same tests against the public demo build; DEMO_URL=https://... against a deployed one.
+const demo = !!process.env.DEMO || !!process.env.DEMO_URL;
+const port = demo ? 5214 : 5213;
+
 export default defineConfig({
   testDir: "e2e",
   // SHOTS=1 runs only the screenshot script (e2e/*.shot.ts) instead of the tests.
@@ -9,10 +13,20 @@ export default defineConfig({
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
-  use: { baseURL: "http://localhost:5213", trace: "retain-on-failure" },
+  use: { baseURL: process.env.DEMO_URL ?? `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
   ],
-  webServer: { command: "npx vite --port 5213 --strictPort", port: 5213, reuseExistingServer: !process.env.CI },
+  ...(process.env.DEMO_URL
+    ? {}
+    : {
+        webServer: {
+          command: demo
+            ? `npx vite build --mode demo && npx vite preview --outDir dist-demo --port ${port} --strictPort`
+            : `npx vite --port ${port} --strictPort`,
+          port,
+          reuseExistingServer: !process.env.CI,
+        },
+      }),
 });
