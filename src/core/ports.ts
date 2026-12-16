@@ -23,8 +23,8 @@ export interface BillingProvider {
   createPortalSession(customerId: string, returnUrl: string): Promise<{ url: string }>;
 }
 
-/** Verifies a webhook body against its Stripe-Signature header and returns the parsed event. */
-export type WebhookVerifier = (rawBody: string, signatureHeader: string) => StripeEventLike;
+/** Verifies a webhook body against its Stripe-Signature header and returns the parsed event; rejects if it doesn't match. */
+export type WebhookVerifier = (rawBody: string, signatureHeader: string) => Promise<StripeEventLike>;
 
 /** The fields of a Stripe event this app reads. */
 export interface StripeEventLike {

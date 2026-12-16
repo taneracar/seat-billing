@@ -60,6 +60,8 @@ export function App() {
         )}
       </header>
 
+      {import.meta.env.MODE === "demo" && <DemoNote />}
+
       <p className={`notice ${notice ? `notice-${notice.tone}` : ""}`} role="status" aria-live="polite">
         {notice?.text}
       </p>
@@ -107,6 +109,22 @@ export function App() {
         {state.sim && <SimPanel sim={state.sim} hasSub={!!state.subscription} run={run} />}
       </div>
     </div>
+  );
+}
+
+/** Shown only in the public demo build. */
+function DemoNote() {
+  return (
+    <aside className="demo-note" aria-label="About this demo">
+      <p>
+        <strong>Public demo on a Stripe simulator.</strong> It is not connected to Stripe and no money moves. The billing API, SQLite and the
+        simulator all run inside this browser tab, so your changes are only yours and reloading starts over.{" "}
+        <a href="https://github.com/taneracar/seat-billing">Source and tests on GitHub</a>
+      </p>
+      <p>
+        <strong>Try it:</strong> check out, then set the card to &ldquo;Declines&rdquo; and press &ldquo;Jump to renewal&rdquo;.
+      </p>
+    </aside>
   );
 }
 

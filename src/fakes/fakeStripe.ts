@@ -254,7 +254,7 @@ export class FakeStripe implements BillingProvider {
   /** Sends a correctly shaped event signed with the wrong secret, like a forged request would be. */
   async sendForged() {
     const raw = JSON.stringify({ id: "evt_forged", object: "event", type: "customer.subscription.updated", created: this.clock.now(), data: { object: {} } });
-    const signature = this.signer.webhooks.generateTestHeaderString({ payload: raw, secret: "whsec_not_the_real_secret" });
+    const signature = await this.signer.webhooks.generateTestHeaderStringAsync({ payload: raw, secret: "whsec_not_the_real_secret" });
     const status = await this.deliver(raw, signature);
     this.sent.push({ id: "evt_forged", type: "customer.subscription.updated", status });
     return status;
@@ -403,7 +403,7 @@ export class FakeStripe implements BillingProvider {
   private async send(e: PendingEvent) {
     // Signed with the real wall clock: the signature timestamp guards against replay in transport
     // and is checked against the receiver's clock, not the simulated one.
-    const signature = this.signer.webhooks.generateTestHeaderString({ payload: e.raw, secret: this.webhookSecret });
+    const signature = await this.signer.webhooks.generateTestHeaderStringAsync({ payload: e.raw, secret: this.webhookSecret });
     let status: number;
     try {
       status = await this.deliver(e.raw, signature);

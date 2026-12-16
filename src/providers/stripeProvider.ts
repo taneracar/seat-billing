@@ -111,5 +111,7 @@ export class StripeProvider implements BillingProvider {
 export function stripeVerifier(webhookSecret: string): WebhookVerifier {
   // The key is never used for a request here: verification is local.
   const stripe = new Stripe("sk_test_verification_only");
-  return (rawBody, signature) => stripe.webhooks.constructEvent(rawBody, signature, webhookSecret) as unknown as StripeEventLike;
+  // The async variant uses Web Crypto, so the same check runs in Node and in the browser demo.
+  return async (rawBody, signature) =>
+    (await stripe.webhooks.constructEventAsync(rawBody, signature, webhookSecret)) as unknown as StripeEventLike;
 }

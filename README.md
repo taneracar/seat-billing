@@ -2,6 +2,8 @@
 
 Seat-based SaaS subscriptions on Stripe: a team buys seats through Checkout, invites people up to the seat limit, adds or removes seats with a prorated price preview, and keeps working for a grace period when a renewal payment fails. The interesting part is the webhook handling, written for how Stripe actually delivers events: signed, at least once, and in no guaranteed order.
 
+**Live demo:** https://seat-billing.vercel.app (runs on the Stripe simulator, not Stripe; see [Public demo](#public-demo))
+
 **Runs fully offline.** No Stripe account or key was used to build or test this. All tests and the demo run against an **offline Stripe simulator** (`src/fakes/fakeStripe.ts`) that imitates Stripe's object shapes, idempotency keys, signed webhooks, renewals and payment retries. Amounts and dates in the screenshots come from that simulator, not from real billing. A real Stripe adapter is included and type-checked, but it has **not** been run against the Stripe API.
 
 ![Billing page after a failed renewal: grace banner, plan, members, webhook log and the simulator panel](docs/grace-desktop.png)
@@ -44,10 +46,16 @@ npm run build && npm start   # built UI + API on :8787
 
 To use real Stripe (untested here), set `STRIPE_SECRET_KEY` (a `sk_test_` key), `STRIPE_PRICE_ID` (a recurring per-seat price) and `STRIPE_WEBHOOK_SECRET`, then `npm run build && npm start` and forward events with `stripe listen --forward-to localhost:8787/api/webhooks/stripe`. The simulator routes are off in that mode.
 
+## Public demo
+
+https://seat-billing.vercel.app is a static build (`npm run build:demo`) of the same code. The Hono API, the billing and webhook logic, the simulator and SQLite (the official WebAssembly build, standing in for `node:sqlite`) all run inside the visitor's browser tab. Serverless functions have no lasting disk and may run as several instances, so a shared in-memory database would lose or mix state there; this way each visitor gets an isolated workspace.
+
+What that means: reloading the page starts over, nothing is sent to a server, and webhooks are signed and verified with the Stripe SDK but delivered in-process. It shows the billing logic, not a production deployment. Real billing has to run on a server, where the webhook secret stays private; that is what `npm start` does.
+
 ## How it was tested
 
 - **61 Vitest tests**: entitlement rules and the grace boundary, seat rules, proration, Stripe-style month arithmetic (Jan 31 → Feb 28 → Mar 31, leap years), the Stripe → app mapper, and HTTP-level flows through the whole app with the simulator: checkout, invites and the last-seat race, seat changes, declines, Idempotency-Key replay and mismatch, renewals, the full dunning timeline, cancel/resume, forged and tampered webhooks, duplicates, newest-first delivery, an API outage with redelivery, stale failures and stale subscriptions. Property tests (fast-check) check that applying a snapshot is idempotent and that a shuffled, duplicated event stream converges.
-- **10 Playwright tests** (5 specs × desktop Chrome and Pixel 7) on the real UI, including axe checks in light and dark mode.
+- **10 Playwright tests** (5 specs × desktop Chrome and Pixel 7) on the real UI, including axe checks in light and dark mode. The same tests run against the demo build (`DEMO=1 npm run e2e`) and passed against the public URL (`DEMO_URL=https://seat-billing.vercel.app npm run e2e`).
 - **Mutation check**: 9 deliberate bugs, one at a time (dedupe off, grace off by one, dunning restarting, stale failure restarting dunning, old subscription replacing new, seat limit not checked, signature not verified, trusting the event payload, Idempotency-Key ignored). All 9 make the tests fail. The first run missed "dedupe off" because the unique index still logged the copy as a duplicate; the test now also checks that a copy causes no Stripe read.
 - `npm start` was smoke-tested: the built UI loads, `/api/state` answers, and a request with a bad signature gets 400.
 
